@@ -686,6 +686,20 @@ export const api = {
     return base;
   },
 
+  /**
+   * 変更点を手で足す: 「このアップデートで武器覚醒が追加された / 名将になった」武将を、基準の側で「前は無かった」ことにする
+   * (始め忘れて前の状態が分からない時用。今の武将に武器覚醒・名将の印があれば変更点に出る)
+   */
+  markUpdateChange(id: string, kind: "weapon" | "meisho", on: boolean): UpdateBaseline | null {
+    const base = this.updateBaseline();
+    const entry = base?.warlords[id];
+    if (!base || !entry) return base;
+    if (kind === "weapon") entry.has_weapon_awakening = on ? false : undefined;
+    else entry.is_meisho = !on;
+    localStorage.setItem(UPDATE_KEY, JSON.stringify(base));
+    return base;
+  },
+
   /** アップデートの取り込みを終える (基準を忘れる) */
   endUpdate() {
     try {

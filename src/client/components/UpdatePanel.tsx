@@ -60,6 +60,17 @@ export function UpdatePanel({ warlords, onChanged, onOpenWarlord }: { warlords: 
     toast("success", `${sinceDay} から始めたことにしました`, "名前の変更・武器覚醒の追加・シーズンの変更は、前の状態が分からないので比べません");
   };
 
+  // 変更点を手で足す (始め忘れた時など): 武将を名前で探して、武器覚醒の追加・名将化の印を付ける
+  const [query, setQuery] = useState("");
+  const hits = query.trim()
+    ? warlords.filter((w) => base?.warlords[w.id] && `${w.name}${w.title_alias}`.includes(query.trim())).slice(0, 8)
+    : [];
+  const mark = (w: Warlord, kind: "weapon" | "meisho", on: boolean) => {
+    if (on && kind === "weapon" && !w.has_weapon_awakening) toast("warning", `「${w.name}」はまだ武器覚醒が読み取れていません`, "専用武器覚醒が写ったスキル画面を取り込むと、変更点に出ます");
+    if (on && kind === "meisho" && !w.is_meisho) toast("warning", `「${w.name}」にはまだ名将の印がありません`, "「名将一覧」ボタンが写ったスキル画面を取り込むか、編集で名将にすると、変更点に出ます");
+    setBase(api.markUpdateChange(w.id, kind, on));
+  };
+
   const exportZip = async () => {
     setBusy(true);
     try {
@@ -176,6 +187,31 @@ export function UpdatePanel({ warlords, onChanged, onOpenWarlord }: { warlords: 
               </ul>
             </div>
           )}
+          <details className="mb-3 text-sm">
+            <summary className="cursor-pointer text-gold-300">変更点を手で足す (武器覚醒の追加・名将になった武将)</summary>
+            <p className="mt-2 text-xs text-ash">前からいた武将で、このアップデートで武器覚醒が追加された・名将になった武将を、名前で探して印を付けます。</p>
+            <input className="field mt-2 max-w-xs" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="武将名で探す (例: 大姫)" />
+            <ul className="mt-2 space-y-1.5">
+              {hits.map((w) => {
+                const e = base.warlords[w.id];
+                const weapon = e.has_weapon_awakening === false;
+                const meisho = e.is_meisho === false && Boolean(w.is_meisho);
+                return (
+                  <li key={w.id} className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0">{nameOf(w)}</span>
+                    <label className="flex items-center gap-1 text-xs">
+                      <input type="checkbox" checked={weapon} onChange={(ev) => mark(w, "weapon", ev.target.checked)} className="accent-gold-500" />
+                      武器覚醒が追加
+                    </label>
+                    <label className="flex items-center gap-1 text-xs">
+                      <input type="checkbox" checked={meisho} onChange={(ev) => mark(w, "meisho", ev.target.checked)} className="accent-shu-500" />
+                      名将になった
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => void exportZip()}
