@@ -195,6 +195,12 @@ export function hasMeishoMark(ext: Partial<Pick<OcrExtraction, "name" | "title_a
 /** 「名将一覧」の文字を取り除く */
 export const stripMeisho = (text: string) => text.replace(MEISHO_RE, "").trim();
 
+/** 覚醒スキルの 2 つの文が同じか (空白・句読点の違いは無視) */
+function sameAwakeningText(a: string | undefined, b: string | undefined): boolean {
+  const n = (t: string | undefined) => (t ?? "").normalize("NFKC").replace(/[\s.,、。・]/g, "");
+  return Boolean(n(a)) && n(a) === n(b);
+}
+
 export function extractionToPatch(ext: OcrExtraction): Partial<WarlordInput> {
   const patch: Partial<WarlordInput> = {};
   const set = <K extends keyof WarlordInput>(key: K, value: WarlordInput[K] | "" | 0 | null) => {
@@ -256,7 +262,10 @@ export function extractionToPatch(ext: OcrExtraction): Partial<WarlordInput> {
     patch.has_awakening = true;
     set("awakening_skill_name", split.name);
     set("awakening_priority", normalizePriority(aw.priority) || split.priority);
-    set("awakening_before_weapon", str(aw.before_weapon_effect));
+    // 武器覚醒後の画面では、覚醒スキルの欄に武器覚醒後の効果が出ている。それを武器覚醒前の効果として入れない
+    const before = str(aw.before_weapon_effect);
+    const after = aw.weapon_awakening_visible ? str(aw.after_weapon_effect) : "";
+    if (!(after && sameAwakeningText(before, after))) set("awakening_before_weapon", before);
   }
   // 武器覚醒は「この画像に実際に写っている」場合だけ採用する
   if (aw.weapon_awakening_visible && str(aw.after_weapon_effect)) {
@@ -868,6 +877,8 @@ export function mergeWarlord(
   }
   for (const key of LONG_TEXT_FIELDS) {
     const next = patch[key];
+    // 武器覚醒後の効果を、武器覚醒前の効果の欄に入れない (長い方を残すと、前の効果が後の効果で上書きされてしまう)
+    if (key === "awakening_before_weapon" && next && sameAwakeningText(next, patch.awakening_after_weapon || merged.awakening_after_weapon)) continue;
     if (next && next.length > merged[key].length) merged[key] = next;
   }
 
@@ -1004,6 +1015,8 @@ export function normalizeInput(raw: Partial<WarlordInput>): WarlordInput {
     gallery_images: gallery,
   };
   if (out.has_weapon_awakening || out.awakening_after_weapon || out.awakening_skill_name) out.has_awakening = true;
+  // 前の版で、武器覚醒前の効果の欄に武器覚醒後の効果が入ってしまった分は空にする (「未入力」に出して、再解析で読み直せるように)
+  if (out.awakening_after_weapon && sameAwakeningText(out.awakening_before_weapon, out.awakening_after_weapon)) out.awakening_before_weapon = "";
   // 頂点武将の名将は「名将の道」の形 (丸 4 つ)。名将修行の丸 8 つに入ってしまった分は、中身から 4 つの丸に移す
   if (out.faction === "頂点武将" && out.meisho_talents?.length) {
     out.meisho_awakening = mergeMeishoAwakening(

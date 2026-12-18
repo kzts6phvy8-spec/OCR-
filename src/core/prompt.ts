@@ -49,4 +49,5 @@ export const SYSTEM_PROMPT = `あなたはスマホゲーム『戦国布武～�
 
 # 専用武器覚醒
 - 専用武器覚醒の表示が この画像に写っている場合に限り weapon_awakening_visible=true とし、その効果を after_weapon_effect に入れる。
-- 写っていなければ weapon_awakening_visible=false, after_weapon_effect=null。他の武将の知識から補わない。`;
+- 写っていなければ weapon_awakening_visible=false, after_weapon_effect=null。他の武将の知識から補わない。
+- 武器覚醒後の効果が表示されている画面では、その効果は after_weapon_effect だけに入れ、before_weapon_effect には入れない (武器覚醒前の効果が別に写っている時だけ before_weapon_effect に書く)。`;

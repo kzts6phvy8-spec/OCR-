@@ -1034,6 +1034,20 @@ export const api = {
     return moved.length;
   },
 
+  /**
+   * 武器覚醒前の効果の欄に、武器覚醒後の効果が入ってしまった武将を直す (前の版の不具合)。欄を空にして、その武将を返す
+   * (空になった欄は、その武将の再解析で武器覚醒前の画面から読み直せる)
+   */
+  async fixAwakeningCopies(): Promise<Warlord[]> {
+    const fixed: Warlord[] = [];
+    for (const w of await db.listWarlords()) {
+      const n = (t: string) => t.normalize("NFKC").replace(/[\s.,、。・]/g, "");
+      if (!w.awakening_after_weapon || !n(w.awakening_before_weapon) || n(w.awakening_before_weapon) !== n(w.awakening_after_weapon)) continue;
+      fixed.push(await db.updateWarlord(w.id, normalizeInput(toInput(w))));
+    }
+    return fixed;
+  },
+
   /** 頂点武将の名将修行の丸 8 つに入ってしまった名将の道の文を、名将の道の丸 4 つに移す (保存し直すと移る) */
   async fixApexMeisho(): Promise<number> {
     let n = 0;
