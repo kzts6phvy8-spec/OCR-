@@ -480,3 +480,23 @@ describe("頂点武将の名将修行の丸に入った名将の道", async () =
     expect(w.meisho_awakening?.map((n) => `${n.rank}${n.slot}`)).toEqual(["少納言", "大輔上", "大輔下"]);
   });
 });
+
+describe("武器覚醒前の効果を、武器覚醒後の効果で上書きしない", async () => {
+  const { mergeWarlord, extractionToPatch, normalizeInput, emptyWarlordInput } = await import("./domain.ts");
+  const { makeExtraction } = await import("./testUtils.ts");
+  it("武器覚醒後の画面の文は、武器覚醒前の欄に入らない", () => {
+    const before = makeExtraction({ name: "木下藤吉郎", awakening: { visible: true, skill_name: "覚醒", priority: null, before_weapon_effect: "前の効果", weapon_awakening_visible: false, after_weapon_effect: null } });
+    const after = makeExtraction({
+      name: "木下藤吉郎",
+      awakening: { visible: true, skill_name: "覚醒", priority: null, before_weapon_effect: "後のとても長い効果の文", weapon_awakening_visible: true, after_weapon_effect: "後のとても長い効果の文" },
+    });
+    let w = mergeWarlord({ ...emptyWarlordInput(), name: "木下藤吉郎" }, extractionToPatch(before)).merged;
+    w = mergeWarlord(w, extractionToPatch(after)).merged;
+    expect(w.awakening_before_weapon).toBe("前の効果");
+    expect(w.awakening_after_weapon).toBe("後のとても長い効果の文");
+  });
+  it("前の版で同じ文が入ってしまった分は空にする", () => {
+    const w = normalizeInput({ name: "木下藤吉郎", has_weapon_awakening: true, awakening_before_weapon: "同じ", awakening_after_weapon: "同じ" });
+    expect(w.awakening_before_weapon).toBe("");
+  });
+});

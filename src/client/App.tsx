@@ -160,6 +160,17 @@ export default function App() {
           `${added.map((w) => `${w.is_special ? "【特】" : ""}${w.name} (${w.faction || "勢力未入力"})`).join("、")}。図鑑の「名将のみ」で絞り込めます`,
         );
       });
+      // 武器覚醒前の効果の欄に、武器覚醒後の効果が入ってしまった武将を直す
+      await step("覚醒スキル", async () => {
+        const fixed = await api.fixAwakeningCopies();
+        if (fixed.length === 0) return;
+        void refreshWarlords();
+        toast(
+          "warning",
+          `${fixed.length} 人の「武器覚醒前の効果」に、武器覚醒後の効果が入っていたので空にしました`,
+          `${fixed.slice(0, 5).map((w) => w.name).join("、")}${fixed.length > 5 ? " ほか" : ""}。その武将の画面で「再解析」を押すと、武器覚醒前の画面から読み直します`,
+        );
+      });
       // 同じスクショが 2 重に登録された画像を 1 枚にまとめる
       await step("画像の重なり", async () => {
         const r = await api.dedupeImages();
