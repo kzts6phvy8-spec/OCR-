@@ -116,7 +116,7 @@ export function UpdatePanel({ warlords, onChanged, onOpenWarlord }: { warlords: 
       {!base ? (
         <>
           <p className="mb-3 text-sm text-ash">
-            ゲームのアップデート (新しい武将・鬼のシーズン・名将になった武将・武器覚醒の追加・名前の変更) の分だけをファイルにします。
+            ゲームのアップデート (新しい武将・鬼のシーズン・名将になった武将・武器覚醒の追加・名前や勢力の変更) の分だけをファイルにします。
             <br />① ここで「始める」を押す → ② アップデートで増えた・変わった武将のスクショを、いつも通り取り込む → ③ ここで「変更点を書き出す」
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -132,7 +132,7 @@ export function UpdatePanel({ warlords, onChanged, onOpenWarlord }: { warlords: 
             <summary className="cursor-pointer text-gold-300">「始める」を押し忘れて、もう取り込んでしまった時</summary>
             <p className="mt-2 text-xs text-ash">
               アップデートのスクショを取り込み始めた日を選ぶと、その日より後に登録された武将を「新しい武将」にします。名将は、ゲームの名将一覧に無いのに名将の印がある武将を「名将になった武将」にします。
-              名前の変更・武器覚醒の追加・鬼のシーズンの変更は、前の状態が残っていないので比べません (名前の変更は、立ち絵が同じ武将の候補として出ます)。
+              名前の変更・勢力の変更・武器覚醒の追加・鬼のシーズンの変更は、前の状態が残っていないので比べません (名前の変更は、立ち絵が同じ武将の候補として出ます)。
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <input type="date" className="field max-w-[11rem]" value={sinceDay} onChange={(e) => setSinceDay(e.target.value)} />
@@ -153,6 +153,7 @@ export function UpdatePanel({ warlords, onChanged, onOpenWarlord }: { warlords: 
               <li>名将になった武将: {d.newMeisho.length} 人</li>
               <li>武器覚醒の追加: {d.newWeaponAwakening.length} 人</li>
               <li>名前の変更: {d.renamed.length} 人</li>
+              <li>勢力の変更: {d.factionChanged.length} 人</li>
               <li>鬼のシーズンの変更: {d.seasonChanged.length} 人</li>
               <li className="sm:col-span-2">新しい鬼のシーズン: {d.newSeasons.length ? d.newSeasons.join("、") : "なし"}</li>
             </ul>

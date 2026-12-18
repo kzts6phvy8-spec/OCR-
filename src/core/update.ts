@@ -80,6 +80,8 @@ export interface UpdateDiff {
   renamed: { warlord: Warlord; from: BaselineEntry }[];
   /** 新しく名将になった武将 (前からいた武将) */
   newMeisho: Warlord[];
+  /** 勢力が変わった武将 (前からいた武将) */
+  factionChanged: { warlord: Warlord; from: string; to: string }[];
   /** 専用武器覚醒が追加された武将 (前からいた武将) */
   newWeaponAwakening: Warlord[];
   /** シーズンが変わった・新しく分かった鬼憑武将 (前からいた武将) */
@@ -92,7 +94,7 @@ export interface UpdateDiff {
 
 export function diffUpdate(base: UpdateBaseline, warlords: Warlord[]): UpdateDiff {
   const now = new Map(warlords.map((w) => [w.id, w]));
-  const diff: UpdateDiff = { added: [], renamed: [], newMeisho: [], newWeaponAwakening: [], seasonChanged: [], newSeasons: [], removed: [] };
+  const diff: UpdateDiff = { added: [], renamed: [], newMeisho: [], factionChanged: [], newWeaponAwakening: [], seasonChanged: [], newSeasons: [], removed: [] };
   for (const w of warlords) {
     const b = base.warlords[w.id];
     if (!b) {
@@ -100,6 +102,7 @@ export function diffUpdate(base: UpdateBaseline, warlords: Warlord[]): UpdateDif
       continue;
     }
     if (b.name !== w.name || b.title_alias !== w.title_alias) diff.renamed.push({ warlord: w, from: b });
+    if (b.faction && w.faction && b.faction !== w.faction) diff.factionChanged.push({ warlord: w, from: b.faction, to: w.faction });
     if (!b.is_meisho && w.is_meisho) diff.newMeisho.push(w);
     if (b.has_weapon_awakening === false && w.has_weapon_awakening) diff.newWeaponAwakening.push(w);
     const season = effectiveSeason(w);
@@ -118,7 +121,7 @@ export function diffUpdate(base: UpdateBaseline, warlords: Warlord[]): UpdateDif
 
 /** 変わった所が 1 つでもあるか */
 export const hasChanges = (d: UpdateDiff) =>
-  d.added.length + d.renamed.length + d.newMeisho.length + d.newWeaponAwakening.length + d.seasonChanged.length + d.newSeasons.length + d.removed.length > 0;
+  d.added.length + d.renamed.length + d.factionChanged.length + d.newMeisho.length + d.newWeaponAwakening.length + d.seasonChanged.length + d.newSeasons.length + d.removed.length > 0;
 
 const label = (w: { name: string; is_special: boolean; title_alias?: string; faction: string }) =>
   `${w.is_special ? "【特】" : ""}${w.name}${w.title_alias ? `（${w.title_alias}）` : ""} [${w.faction || "勢力未入力"}]`;
@@ -139,7 +142,7 @@ export function updateToText(
   lines.push(`(取り込み開始 ${base.started_at.slice(0, 10)} → 書き出し ${now.toISOString().slice(0, 10)})`);
   lines.push("");
   lines.push(
-    `新しい武将 ${d.added.length} 人 / 名将になった武将 ${d.newMeisho.length} 人 / 武器覚醒の追加 ${d.newWeaponAwakening.length} 人 / 名前の変更 ${d.renamed.length} 人 / 鬼のシーズンの変更 ${d.seasonChanged.length} 人 / 新しい鬼のシーズン ${d.newSeasons.length}`,
+    `新しい武将 ${d.added.length} 人 / 名将になった武将 ${d.newMeisho.length} 人 / 武器覚醒の追加 ${d.newWeaponAwakening.length} 人 / 名前の変更 ${d.renamed.length} 人 / 勢力の変更 ${d.factionChanged.length} 人 / 鬼のシーズンの変更 ${d.seasonChanged.length} 人 / 新しい鬼のシーズン ${d.newSeasons.length}`,
   );
   if (!hasChanges(d)) {
     lines.push("", "変わった所はありません。");
@@ -156,6 +159,10 @@ export function updateToText(
   if (d.renamed.length) {
     section("名前の変更");
     for (const r of d.renamed) lines.push(`・${label(r.from)} → ${label(r.warlord)}`);
+  }
+  if (d.factionChanged.length) {
+    section("勢力の変更");
+    for (const f of d.factionChanged) lines.push(`・${f.warlord.is_special ? "【特】" : ""}${f.warlord.name}: ${f.from} → ${f.to}`);
   }
   if (renameHints.length) {
     section("名前が変わったかもしれない武将 (新しく登録されたが、前からいた武将と立ち絵がほぼ同じ)");

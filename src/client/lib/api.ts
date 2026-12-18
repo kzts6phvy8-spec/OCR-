@@ -785,6 +785,7 @@ export const api = {
       added: diff.added.map(clean),
       new_meisho: diff.newMeisho.map(clean),
       new_weapon_awakening: diff.newWeaponAwakening.map(clean),
+      faction_changed: diff.factionChanged.map((x) => ({ name: x.warlord.name, is_special: x.warlord.is_special, from: x.from, to: x.to })),
       renamed: diff.renamed.map((r) => ({ from: { name: r.from.name, title_alias: r.from.title_alias }, to: clean(r.warlord) })),
       rename_hints: renameHints.map((h) => ({ from: h.existing.name, to: h.added.name, faction: h.added.faction })),
       season_changed: diff.seasonChanged.map((x) => ({ name: x.warlord.name, is_special: x.warlord.is_special, from: x.from, to: x.to })),
@@ -805,7 +806,7 @@ export const api = {
       await add(name, art);
     }
     const blobs = splitForZip(entries, maxBytes).map((g) => new Blob(zipParts(g), { type: "application/zip" }));
-    const changed = diff.added.length + diff.newMeisho.length + diff.newWeaponAwakening.length + diff.renamed.length + diff.seasonChanged.length;
+    const changed = diff.added.length + diff.newMeisho.length + diff.newWeaponAwakening.length + diff.factionChanged.length + diff.renamed.length + diff.seasonChanged.length;
     return { blobs, changed };
   },
 
