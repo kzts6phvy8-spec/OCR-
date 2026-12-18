@@ -1048,6 +1048,53 @@ export const api = {
     return fixed;
   },
 
+  /**
+   * 全武将を、その武将の画像の読み取り結果 (保存してあるもの) と照らし合わせ、読み取れているのにデータに入っていない項目を探す (AI なし)。
+   * stale: 未入力の項目があるのに、読み取り結果が残っていない画像がある武将 (再解析しないと埋まらないかもしれない)
+   */
+  async findReadingGaps(): Promise<{ gaps: { warlord: Warlord; labels: string[] }[]; stale: { warlord: Warlord; missing: string[]; images: number }[] }> {
+    const { fillGapsFromReadings } = await import("../../core/gaps.ts");
+    const { missingLabels } = await import("../../core/missing.ts");
+    const gaps: { warlord: Warlord; labels: string[] }[] = [];
+    const stale: { warlord: Warlord; missing: string[]; images: number }[] = [];
+    for (const w of await db.listWarlords()) {
+      const readings = [];
+      let noReading = 0;
+      for (const id of w.gallery_images) {
+        const ext = await db.getExtraction(id).catch(() => null);
+        if (ext) readings.push(ext);
+        else noReading++;
+      }
+      const r = fillGapsFromReadings(toInput(w), readings);
+      if (r.labels.length) gaps.push({ warlord: w, labels: r.labels });
+      // 埋めた後も足りない項目があって、読み取り結果の無い画像がある武将
+      const after = { ...w, ...r.filled };
+      const missing = missingLabels(after).filter((l) => !/名将修行|頂天突破|受動スキル|連携スキル/.test(l));
+      if (missing.length && noReading > 0) stale.push({ warlord: w, missing, images: w.gallery_images.length });
+    }
+    return { gaps, stale };
+  },
+
+  /** findReadingGaps で見つけた項目を埋める (すでに入っている項目は変えない。AI なし) */
+  async fillReadingGaps(ids: string[]): Promise<number> {
+    const { fillGapsFromReadings } = await import("../../core/gaps.ts");
+    let n = 0;
+    for (const id of ids) {
+      const w = await db.getWarlord(id);
+      if (!w) continue;
+      const readings = [];
+      for (const img of w.gallery_images) {
+        const ext = await db.getExtraction(img).catch(() => null);
+        if (ext) readings.push(ext);
+      }
+      const r = fillGapsFromReadings(toInput(w), readings);
+      if (!r.labels.length) continue;
+      await db.updateWarlord(w.id, r.filled);
+      n++;
+    }
+    return n;
+  },
+
   /** 頂点武将の名将修行の丸 8 つに入ってしまった名将の道の文を、名将の道の丸 4 つに移す (保存し直すと移る) */
   async fixApexMeisho(): Promise<number> {
     let n = 0;
